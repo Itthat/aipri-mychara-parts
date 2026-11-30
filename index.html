@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title></title>
+<style>
+:root{--bg:#fff;--text:#303a30;--line:#e5e5e5;--soft:#f8faf8;--green:#78b9a2}
+*{box-sizing:border-box}
+body{margin:0;padding:28px;background:var(--bg);color:var(--text);font-family:Arial,"Noto Sans KR",sans-serif}
+.page{max-width:1120px;margin:0 auto}
+.top-space{height:84px}
+.password-area{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin:0 0 20px}
+.password-area label{font-size:13px}
+.password-area input{width:190px;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.icon-button{width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);font-size:19px;cursor:pointer}
+.icon-button:hover{background:var(--soft)}
+.character-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:24px}
+.character-list{display:flex;flex-wrap:wrap;gap:7px;flex:1;min-width:0}
+.character-tab{border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px 11px;cursor:pointer;color:var(--text)}
+.character-tab.active{border-color:var(--heart);background:var(--heart-bg)}
+.character-name{display:flex;align-items:center;gap:9px;margin:0 0 28px;font-size:24px;font-weight:600;min-height:36px}
+.character-name .heart{font-size:24px;color:var(--heart)}
+.rows{display:flex;flex-direction:column;gap:17px}
+.part-row{display:grid;grid-template-columns:142px minmax(0,1fr);align-items:center;gap:16px;min-height:86px}
+.part-label{min-height:48px;display:flex;align-items:center;justify-content:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;text-align:center}
+.part-items{display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-height:80px}
+.part-item{width:82px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.part-item img{width:76px;height:76px;object-fit:contain;display:block}
+.part-item span{font-size:11px;text-align:center;overflow-wrap:anywhere;line-height:1.3}
+.part-add{width:76px;height:76px;border:1px dashed #d8dfd9;border-radius:8px;background:#fff;color:#a5b0a7;font-size:23px;cursor:pointer}
+.face-voice{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.face-voice .part-row{grid-template-columns:112px minmax(0,1fr);gap:10px}
+.modal-backdrop{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal-backdrop.open{display:flex}
+.modal{width:min(760px,94vw);max-height:88vh;background:#fff;border-radius:13px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.modal-head strong{font-size:16px}
+.modal-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;overflow:auto;padding:2px}
+.option{aspect-ratio:1;border:1px solid var(--line);border-radius:8px;background:#fff;padding:5px;cursor:pointer;position:relative}
+.option img{width:100%;height:100%;object-fit:contain}
+.option.selected{border:2px solid var(--green);background:#f4fbf7}
+.option.selected:after{content:"✓";position:absolute;right:5px;top:3px;background:#fff;border-radius:50%;width:20px;height:20px;line-height:20px;text-align:center;color:#398b6b;font-size:13px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px}
+.name-input{height:38px;padding:0 10px;border:1px solid var(--line);border-radius:7px;width:100%}
+footer{margin-top:40px;padding:14px 0;text-align:center;color:#888;font-size:11px}
+@media(max-width:700px){body{padding:16px}.top-space{height:56px}.part-row{grid-template-columns:104px minmax(0,1fr);gap:9px}.face-voice{grid-template-columns:1fr}.face-voice .part-row{grid-template-columns:104px minmax(0,1fr)}.part-item{width:68px}.part-item img,.part-add{width:62px;height:62px}.modal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.character-name{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top-space"></div>
+  <div class="password-area">
+    <label for="passwordInput">비밀번호</label>
+    <input id="passwordInput" type="password" autocomplete="current-password">
+    <button class="icon-button" id="passwordButton" type="button" aria-label="비밀번호 확인">↪</button>
+  </div>
+  <div class="character-tools">
+    <div class="character-list" id="characterList"></div>
+    <button class="icon-button" id="addCharacter" type="button" aria-label="캐릭터 추가">＋</button>
+    <button class="icon-button" id="deleteCharacter" type="button" aria-label="캐릭터 삭제">×</button>
+  </div>
+  <h2 class="character-name" id="characterName"></h2>
+  <div class="rows">
+    <div class="face-voice" id="faceVoice"></div>
+    <div id="otherRows"></div>
+  </div>
+  <footer>ⒸT-ARTS/OAP PROJECT · 개인 제작 비공식 사이트 · ChatGPT의 도움을 받아 제작했습니다.</footer>
+</div>
+<div class="modal-backdrop" id="partsModal">
+  <section class="modal">
+    <div class="modal-head"><strong id="modalCategory"></strong><button class="icon-button" id="closeParts" type="button" aria-label="닫기">×</button></div>
+    <div class="modal-grid" id="modalGrid"></div>
+    <div class="modal-actions"><button class="icon-button" id="clearPart" type="button" aria-label="선택 해제">×</button><button class="icon-button" id="saveParts" type="button" aria-label="확인">✓</button></div>
+  </section>
+</div>
+<div class="modal-backdrop" id="nameModal">
+  <section class="modal">
+    <input class="name-input" id="characterNameInput" type="text" maxlength="80">
+    <div class="modal-actions"><button class="icon-button" id="cancelName" type="button" aria-label="취소">×</button><button class="icon-button" id="saveName" type="button" aria-label="확인">✓</button></div>
+  </section>
+</div>
+<script>
+const SHARED_COLOR_PARTS = [
+    { name: "ビューティーブラック", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0001.webp" },
+    { name: "うぐいすアッシュ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0002.webp" },
+    { name: "サンシャインイエロー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0003.webp" },
+    { name: "ファンタジーピンク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0004.webp" },
+    { name: "ラッキーブルースカイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0005.webp" },
+    { name: "ブルーベリーパープル", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0006.webp" },
+    { name: "マシュマロピンク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0007.webp" },
+    { name: "オレンジジャム", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0008.webp" },
+    { name: "ブルーバタフライ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0009.webp" },
+    { name: "アップルレッド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0010.webp" },
+    { name: "まつりピンク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0011.webp" },
+    { name: "みゃむライトブルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0012.webp" },
+    { name: "あさづみグリーン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0013.webp" },
+    { name: "ひまりハートピンク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0014.webp" },
+    { name: "みつきムーンブルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0015.webp" },
+    { name: "レモンチーズケーキ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0016.webp" },
+    { name: "ひみつのわたしカラー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0017.webp" },
+    { name: "つむぎクローバーイエロー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0018.webp" },
+    { name: "サマーオーシャンパープル", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0019.webp" },
+    { name: "はつねミクグリーン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0020.webp" },
+    { name: "ファルルグリーン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0021.webp" },
+    { name: "らぁらパープル", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0022.webp" },
+    { name: "マロンブラウン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0023.webp" },
+    { name: "ココアクッキー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0024.webp" },
+    { name: "みちるグレー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0025.webp" },
+    { name: "ファララグリーン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0026.webp" },
+    { name: "ヒスイグリーン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0027.webp" },
+    { name: "ひまりピンク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0028.webp" },
+    { name: "クラッシュオレンジ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0029.webp" },
+    { name: "りんかブルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0030.webp" },
+    { name: "ラブブラウン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0031.webp" },
+    { name: "ベリーブルーグリーン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0032.webp" },
+    { name: "フローズンスノー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0033.webp" },
+    { name: "みつきイエロー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0034.webp" },
+    { name: "ウィッチパープル", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0035.webp" },
+    { name: "アイスブルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0036.webp" },
+    { name: "ノーブルホワイト", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0037.webp" },
+    { name: "あまねレッド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0038.webp" },
+    { name: "つむぎブラック", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0039.webp" },
+    { name: "ほがらかまっちゃ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0040.webp" },
+    { name: "ピュアアイボリー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0041.webp" },
+    { name: "アイ ダークパープル", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0042.webp" },
+    { name: "ウィンターフロスト", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0043.webp" },
+    { name: "プリズムピンク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0044.webp" },
+    { name: "ゆきみくライトブルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0045.webp" },
+    { name: "さくらミクピンク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0046.webp" },
+    { name: "ブラッドオレンジ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0047.webp" },
+    { name: "サクラレッド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0048.webp" },
+    { name: "シャイニーゴールド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0049.webp" },
+    { name: "グレイスローズ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0050.webp" },
+    { name: "なるピンク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0051.webp" },
+    { name: "タマキブラウン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0052.webp" },
+    { name: "リーフグリーン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0053.webp" },
+    { name: "アイリグリーン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0054.webp" },
+    { name: "フルーティーマーマレード", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0055.webp" },
+    { name: "クリスタルパールブルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0056.webp" },
+    { name: "リングホワイト", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0057.webp" },
+    { name: "クラウンゴールド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0058.webp" },
+    { name: "あいらレッド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0059.webp" },
+    { name: "リンリンオレンジ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0060.webp" },
+    { name: "エレガントブラック", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0061.webp" },
+    { name: "マゼンタマーガレット", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0062.webp" },
+    { name: "フレッシュミント", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0063.webp" },
+    { name: "マーガレットパープル", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0064.webp" },
+    { name: "ゆいイエロー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0065.webp" },
+    { name: "おおぞらあかりドリーミーブラウン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0066.webp" },
+    { name: "チィパープル", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0067.webp" },
+    { name: "よぞらネイビー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0068.webp" },
+    { name: "スモークアッシュ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0069.webp" },
+    { name: "カーネーションレッド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0070.webp" },
+    { name: "ルビー ブラウン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0071.webp" },
+    { name: "ピュアホワイトピンク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0072.webp" },
+    { name: "ピュアホワイトブルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0073.webp" },
+    { name: "ホワイトリリー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0074.webp" },
+    { name: "プラムパープル", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0075.webp" },
+    { name: "ビターチョコレート", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0076.webp" },
+    { name: "キャラメルブラウン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0077.webp" },
+    { name: "チェリーレッド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0078.webp" },
+    { name: "しんかいブルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0079.webp" },
+    { name: "フォレストグリーン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0080.webp" },
+    { name: "マリネオレンジ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0081.webp" },
+    { name: "リッチクリーム", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0082.webp" },
+    { name: "レーズンパープル", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0083.webp" },
+    { name: "シュガーミント", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0084.webp" },
+    { name: "メロウパープル", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0085.webp" },
+    { name: "ベビーブルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0086.webp" },
+    { name: "ゆうじょうジュエルグリーン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0087.webp" },
+    { name: "ゆうきジュエルイエロー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Haircolor_0088.webp" }
+];
+
+/* 파츠 이미지 목록 */
+const PARTS = {
+  face: [
+    { name: "おとめ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Face_0001.webp" },
+    { name: "げんき", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Face_0002.webp" },
+    { name: "ほんわか", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Face_0003.webp" },
+    { name: "ひたむき", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Face_0004.webp" },
+    { name: "ハツラツ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Face_0005.webp" },
+    { name: "ビューティー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Face_0006.webp" },
+    { name: "ロマンチック", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Face_0007.webp" },
+    { name: "ミステリアス", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Face_0008.webp" }
+  ],
+  voice: [
+    { name: "いきいき", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Voice_0101.webp" },
+    { name: "ふんわり", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Voice_0102.webp" },
+    { name: "まっすぐ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Voice_0103.webp" },
+    { name: "クール", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Voice_0104.webp" },
+    { name: "ゆうが", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Voice_0105.webp" },
+    { name: "かわいい", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Voice_0106.webp" }
+  ],
+  jewelry: [
+    {
+      name: "すき",
+      image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Jewel_0001.webp",
+      theme: { name: "すき", main: "#F9D8EB", dark: "#B52D78", light: "#FFF0F8", text: "#642044", border: "#EFC0DC" }
+    },
+    {
+      name: "ゆめ",
+      image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Jewel_0002.webp",
+      theme: { name: "ゆめ", main: "#D6F2FA", dark: "#2187A8", light: "#EFFBFE", text: "#174B5D", border: "#B6E4F0" }
+    },
+    {
+      name: "ゆうじょう",
+      image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Jewel_0003.webp",
+      theme: { name: "ゆうじょう", main: "#DDF5D9", dark: "#398A47", light: "#F1FBEF", text: "#254D2B", border: "#C2E8BD" }
+    },
+    {
+      name: "ゆうき",
+      image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Jewel_0004.webp",
+      theme: { name: "ゆうき", main: "#FFF2C2", dark: "#A88417", light: "#FFFAE8", text: "#5B4912", border: "#F0E0A0" }
+    },
+    {
+      name: "じょうねつ",
+      image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Jewel_0005.webp",
+      theme: { name: "じょうねつ", main: "#F9D7DC", dark: "#B8243B", light: "#FFF0F2", text: "#651C2A", border: "#F0B9C2" }
+    },
+    {
+      name: "きぼう",
+      image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Jewel_0006.webp",
+      theme: { name: "きぼう", main: "#E9DDFB", dark: "#7040B4", light: "#F7F1FF", text: "#402568", border: "#D4C0F3" }
+    }
+  ],
+  skin: [
+    { name: "A", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Skin_0001.webp" },
+    { name: "B", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Skin_0002.webp" },
+    { name: "C", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Skin_0003.webp" },
+    { name: "D", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Skin_0004.webp" },
+    { name: "E", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Skin_0005.webp" },
+    { name: "F", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Skin_0006.webp" }
+  ],
+  bangs: [
+    { name: "ドーリィ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0001.webp" },
+    { name: "さわやかナナメ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0002.webp" },
+    { name: "ハンサムセット", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0003.webp" },
+    { name: "ぱっつんシースルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0004.webp" },
+    { name: "ナナメバング", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0005.webp" },
+    { name: "おひめさまカット", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0006.webp" },
+    { name: "せのびみつあみ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0007.webp" },
+    { name: "はつねミクエムじバング", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0008.webp" },
+    { name: "Pまるさま。まえがみ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0009.webp" },
+    { name: "オトナワンレン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0010.webp" },
+    { name: "ぱっつんエムじ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0011.webp" },
+    { name: "オンまゆシースルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0012.webp" },
+    { name: "かろやかナナメ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0013.webp" },
+    { name: "ロングカーテン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0014.webp" },
+    { name: "ひみつのわたしバング", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0015.webp" },
+    { name: "うちまきスウィート", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0016.webp" },
+    { name: "こなれセンターパート", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0017.webp" },
+    { name: "ゆるまきナナメ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0018.webp" },
+    { name: "おおぞらあかりドリーミーバング", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0019.webp" },
+    { name: "はなやかセンターパート", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0020.webp" },
+    { name: "さらさらパッツン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0021.webp" },
+    { name: "さわやかフレッシュ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0022.webp" },
+    { name: "おしゃれみつあみ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0023.webp" },
+    { name: "おめかしシースルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0024.webp" },
+    { name: "ポンパドール", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0025.webp" },
+    { name: "アイドルぱっつん", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0026.webp" },
+    { name: "おじょうさまウェーブ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0027.webp" },
+    { name: "エムじバング", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0028.webp" },
+    { name: "ぴょんぴょんインテーク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Fronthair_0029.webp" }
+  ],
+  backHair: [
+    { name: "キューティーツイン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0001.webp" },
+    { name: "すっきりショート", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0002.webp" },
+    { name: "ナチュラルボブ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0003.webp" },
+    { name: "あこがれロング", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0004.webp" },
+    { name: "ピュアサイドポニー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0005.webp" },
+    { name: "たゆんみつあみ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0006.webp" },
+    { name: "モダンクールポニー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0007.webp" },
+    { name: "はつねミクツインテ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0008.webp" },
+    { name: "Pまるさま。うしろがみ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0009.webp" },
+    { name: "ポップポップおだんご", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0010.webp" },
+    { name: "ゆるやかウェーブ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0011.webp" },
+    { name: "くびれミディアム", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0012.webp" },
+    { name: "プリンスウルフ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0013.webp" },
+    { name: "ときめきツインテール", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0014.webp" },
+    { name: "フローラプリンセス", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0015.webp" },
+    { name: "トゲトゲサイド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0016.webp" },
+    { name: "ゆったりおさげ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0017.webp" },
+    { name: "ふんわりツインテール", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0018.webp" },
+    { name: "くるりんハーフアップ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0019.webp" },
+    { name: "リボンウェーブ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0020.webp" },
+    { name: "おおぞらあかりドリーミーセミロング", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0021.webp" },
+    { name: "くらげおだんご", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0022.webp" },
+    { name: "チアフルボブ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0023.webp" },
+    { name: "ゆるまきテール", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0024.webp" },
+    { name: "おしとやかロング", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0025.webp" },
+    { name: "ワンカールボブ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0026.webp" },
+    { name: "クラシックツイン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0027.webp" },
+    { name: "トゲトゲツイン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0028.webp" },
+    { name: "おとめハーフアップ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0029.webp" },
+    { name: "シンフォニーサイド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0030.webp" },
+    { name: "ゆるまきツインテ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_0031.webp" },
+    { name: "ひまりツインテ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_1022.webp" },
+    { name: "みつきロング", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_1023.webp" },
+    { name: "つむぎロング", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_1024.webp" },
+    { name: "サクラポニテ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_1025.webp" },
+    { name: "タマキみつあみ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_1037.webp" },
+    { name: "アイリショート", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_1038.webp" },
+    { name: "リンリンおだんご", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_1039.webp" },
+    { name: "チィショート", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Backhair_1045.webp" }
+  ],
+  hairColor: SHARED_COLOR_PARTS,
+  eyeColor: [
+    { name: "やすらぎウッド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0001.webp" },
+    { name: "ピュアマリン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0002.webp" },
+    { name: "スイートチェリー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0003.webp" },
+    { name: "トゥインクルミント", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0004.webp" },
+    { name: "ジューシーグレープ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0005.webp" },
+    { name: "キャンディレモン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0006.webp" },
+    { name: "クラウディナイト", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0007.webp" },
+    { name: "オーロラウエディングアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0008.webp" },
+    { name: "まつりアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0009.webp" },
+    { name: "コーデメイツアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0010.webp" },
+    { name: "みゃむアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0011.webp" },
+    { name: "スプリングミックス", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0012.webp" },
+    { name: "ビーナスステラ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0013.webp" },
+    { name: "ラブきゅんスイート", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0014.webp" },
+    { name: "らぁらアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0015.webp" },
+    { name: "ねむりのファルルアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0016.webp" },
+    { name: "あめあめしずく", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0017.webp" },
+    { name: "はつねミクアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0018.webp" },
+    { name: "Pまるさま。アイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0019.webp" },
+    { name: "マスカットジュレ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0020.webp" },
+    { name: "ゆいスターアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0021.webp" },
+    { name: "ファララクロック", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0022.webp" },
+    { name: "ひみつのわたしアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0023.webp" },
+    { name: "しゅわしゅわソーダ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0024.webp" },
+    { name: "ヴァンパイアレディ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0025.webp" },
+    { name: "ビーナスステラブルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0026.webp" },
+    { name: "みらいアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0027.webp" },
+    { name: "プリ☆チャンキラッとアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0028.webp" },
+    { name: "ミルキーいちご", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0029.webp" },
+    { name: "ハッピーハロウィン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0030.webp" },
+    { name: "ジングルベルカラコン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0031.webp" },
+    { name: "ラブブラウンアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0032.webp" },
+    { name: "ベリーブルーアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0033.webp" },
+    { name: "マジカルキラキラアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0034.webp" },
+    { name: "パッションローズアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0035.webp" },
+    { name: "こいするちょこハート", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0036.webp" },
+    { name: "グレイシャドウ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0037.webp" },
+    { name: "アイ カラコン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0038.webp" },
+    { name: "きらめきプリンセス", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0039.webp" },
+    { name: "みあスターアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0040.webp" },
+    { name: "シンフォニアアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0041.webp" },
+    { name: "ゆきミクアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0042.webp" },
+    { name: "さくらミクアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0043.webp" },
+    { name: "むてきミラクルアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0044.webp" },
+    { name: "ぽかぽかタンポポ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0045.webp" },
+    { name: "イースターラビット", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0046.webp" },
+    { name: "フレッシュベリー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0047.webp" },
+    { name: "ハートシャカシャカアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0048.webp" },
+    { name: "ムーンシャカシャカアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0049.webp" },
+    { name: "なるアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0050.webp" },
+    { name: "ぽとぽとしずくアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0051.webp" },
+    { name: "プリうさパープルアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0052.webp" },
+    { name: "プリうさピンクアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0053.webp" },
+    { name: "プリうさブルーアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0054.webp" },
+    { name: "スターズピンクアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0055.webp" },
+    { name: "スターズブルーアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0056.webp" },
+    { name: "アイプリスマホアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0057.webp" },
+    { name: "スターコスメアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0058.webp" },
+    { name: "サンセットアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0059.webp" },
+    { name: "ときめきジュエルアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0060.webp" },
+    { name: "あこがれスペースアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0061.webp" },
+    { name: "うさぎきゅるっとアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0062.webp" },
+    { name: "クールキャットアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0063.webp" },
+    { name: "じしんアニマルアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0064.webp" },
+    { name: "かおるキンモクセイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0065.webp" },
+    { name: "もりのメルヘンハート", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0066.webp" },
+    { name: "コスモスガーデンピンク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0067.webp" },
+    { name: "コスモスガーデンブルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0068.webp" },
+    { name: "ゆうきフラワーアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0069.webp" },
+    { name: "レジェンドカルテット", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0070.webp" },
+    { name: "おおぞらあかりドリーミーアイカラー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0071.webp" },
+    { name: "ひまりアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0072.webp" },
+    { name: "ほしぞらナイト", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0073.webp" },
+    { name: "しんらいメロディアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0074.webp" },
+    { name: "キラッCHUアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0075.webp" },
+    { name: "ダークサクラアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0076.webp" },
+    { name: "みつきアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0077.webp" },
+    { name: "つむぎアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0078.webp" },
+    { name: "ルビー カラコン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0079.webp" },
+    { name: "プリンセスハートアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0080.webp" },
+    { name: "プリンセスムーンアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0081.webp" },
+    { name: "ゆうじょうプリンセスアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0082.webp" },
+    { name: "りんねアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0083.webp" },
+    { name: "エターナルアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0084.webp" },
+    { name: "おだやかウッド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0085.webp" },
+    { name: "アクアマリン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0086.webp" },
+    { name: "キャンディチェリー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0087.webp" },
+    { name: "ルミナスミント", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0088.webp" },
+    { name: "ピュアベリー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0089.webp" },
+    { name: "はなやかガーネット", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0090.webp" },
+    { name: "おねがいひまりアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0091.webp" },
+    { name: "おねがいみつきアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0092.webp" },
+    { name: "おねがいプリンセスピンク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0093.webp" },
+    { name: "おねがいプリンセスブルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0094.webp" },
+    { name: "おねがいスターアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0095.webp" },
+    { name: "フォーチュアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0096.webp" },
+    { name: "スターリーミッドナイト", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0097.webp" },
+    { name: "とこなつイエロー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0098.webp" },
+    { name: "フォーチュパープルアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0099.webp" },
+    { name: "ネオンバイオレット", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0100.webp" },
+    { name: "わかくさグリーン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0101.webp" },
+    { name: "パッションローズレッド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0102.webp" },
+    { name: "ほしくずクレッセント", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0103.webp" },
+    { name: "ゴーストレディ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0104.webp" },
+    { name: "フルーティーレモン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0105.webp" },
+    { name: "すきジュエルハートアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0108.webp" },
+    { name: "ゆめジュエルスターアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0109.webp" },
+    { name: "フォーチュブルーアイ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Eyecolor_0110.webp" }
+  ],
+  messageType: [
+    { name: "ほそメッシュ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/MeshType_0001.webp" },
+    { name: "インナーカラー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/MeshType_0002.webp" },
+    { name: "グラデ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/MeshType_0004.webp" }
+  ],
+  messageColor: SHARED_COLOR_PARTS,
+  hairDecoration: [
+    { name: "パールデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0001.webp" },
+    { name: "スターデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0002.webp" },
+    { name: "プリズムストーンデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0003.webp" },
+    { name: "ひまりハートデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0004.webp" },
+    { name: "みつきムーンデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0005.webp" },
+    { name: "サクラバタフライデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0006.webp" },
+    { name: "さくらんぼデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0007.webp" },
+    { name: "ミックストイデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0008.webp" },
+    { name: "プリパラデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0009.webp" },
+    { name: "つむぎクローバーデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0010.webp" },
+    { name: "タマキローズデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0011.webp" },
+    { name: "にのサンカクデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0012.webp" },
+    { name: "マーメイドデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0013.webp" },
+    { name: "プルメリアデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0014.webp" },
+    { name: "アイリキャンディデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0015.webp" },
+    { name: "リンリンベアデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0016.webp" },
+    { name: "ギンガムチェックリボンデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0017.webp" },
+    { name: "えもスターデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0018.webp" },
+    { name: "キラッとデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0019.webp" },
+    { name: "チィおんぷデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0020.webp" },
+    { name: "ひみつのわたしデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0021.webp" },
+    { name: "ハロウィンデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0022.webp" },
+    { name: "カルスタトランプデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0023.webp" },
+    { name: "スマートプチフラワーデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0024.webp" },
+    { name: "まつりハートデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0025.webp" },
+    { name: "つむぎプリンセスデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0026.webp" },
+    { name: "スノークリスタルデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0027.webp" },
+    { name: "プリズミースターデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0028.webp" },
+    { name: "シンフォニアバタフライデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0029.webp" },
+    { name: "さくらミクデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0030.webp" },
+    { name: "ラビット・ユキネデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0031.webp" },
+    { name: "むげんだいリボンデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0032.webp" },
+    { name: "ひまりジュエルデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0033.webp" },
+    { name: "みつきジュエルデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0034.webp" },
+    { name: "アイプリスタイルデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0035.webp" },
+    { name: "プリうさデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0036.webp" },
+    { name: "プリねこデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0037.webp" },
+    { name: "リングフラワーデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0038.webp" },
+    { name: "マジにゃんこデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0039.webp" },
+    { name: "ダークカルスタトランプデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0040.webp" },
+    { name: "パワフルあしあとデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0041.webp" },
+    { name: "フローラフラワーデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0042.webp" },
+    { name: "ミルキーリボンデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0043.webp" },
+    { name: "カラフルシャインデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0044.webp" },
+    { name: "プリこーんデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0045.webp" },
+    { name: "ドレミピンクデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0046.webp" },
+    { name: "ドレミブルーデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0047.webp" },
+    { name: "シンフォニアリボンデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0048.webp" },
+    { name: "うちゅうわくせいデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0049.webp" },
+    { name: "クリスタルバタフライデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0050.webp" },
+    { name: "かがやきジュエリーデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0051.webp" },
+    { name: "プチリボンデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0052.webp" },
+    { name: "すきすきシールデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0053.webp" },
+    { name: "レインドロップデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0054.webp" },
+    { name: "カラフルすいぞくかんデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0055.webp" },
+    { name: "すきジュエルデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0056.webp" },
+    { name: "ゆめジュエルデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0057.webp" },
+    { name: "ゆうじょうジュエルデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0058.webp" },
+    { name: "ゆうきジュエルデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0059.webp" },
+    { name: "じょうねつジュエルデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0060.webp" },
+    { name: "きぼうジュエルデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0061.webp" },
+    { name: "ゆめゆめシールデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0062.webp" },
+    { name: "ジューシーフルーツデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0063.webp" },
+    { name: "プチブラックリボンデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0064.webp" },
+    { name: "もこもこアニマルデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0065.webp" },
+    { name: "カラフルドーナツデコ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Decoration_0067.webp" }
+  ],
+  makeup: [
+    { name: "おしゃまガール", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0001.webp" },
+    { name: "あいらしペールピンク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0002.webp" },
+    { name: "はじけるダンサー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0003.webp" },
+    { name: "ピュアウエディングメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0004.webp" },
+    { name: "みゃむだいすきメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0005.webp" },
+    { name: "きらりアプリコットピーチ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0006.webp" },
+    { name: "ひまりハートメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0007.webp" },
+    { name: "みつきムーンメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0008.webp" },
+    { name: "ひみつのわたしメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0009.webp" },
+    { name: "ホットラズベリー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0010.webp" },
+    { name: "つむぎクローバーメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0011.webp" },
+    { name: "サマーオーシャンメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0012.webp" },
+    { name: "そよそよシャボンだま", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0013.webp" },
+    { name: "といきメロウグリーン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0014.webp" },
+    { name: "キラッCHUメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0015.webp" },
+    { name: "トランプメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0016.webp" },
+    { name: "ウィンタースノーメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0017.webp" },
+    { name: "あうるメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0018.webp" },
+    { name: "ひなメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0019.webp" },
+    { name: "さむぞらウィンター", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0020.webp" },
+    { name: "メイクアッププリンセス", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0021.webp" },
+    { name: "ほほえみのシンフォニアメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0022.webp" },
+    { name: "ゴールドスマイル", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0023.webp" },
+    { name: "バーチャルワールド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0024.webp" },
+    { name: "しあわせオレンジ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0025.webp" },
+    { name: "ひまりキューティーメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0026.webp" },
+    { name: "みつきビューティーメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0027.webp" },
+    { name: "スペースピンクメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0028.webp" },
+    { name: "スペースブルーメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0029.webp" },
+    { name: "スターコスメメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0030.webp" },
+    { name: "すずやかリングメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0031.webp" },
+    { name: "キラキラギャラクシー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0032.webp" },
+    { name: "アイムゥラブリーメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0033.webp" },
+    { name: "らぁらメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0034.webp" },
+    { name: "スパークソレイユ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0035.webp" },
+    { name: "ハーモニーピンクメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0036.webp" },
+    { name: "ハーモニーブルーメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0037.webp" },
+    { name: "コバルトローズメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0038.webp" },
+    { name: "うるツヤビューティーメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0039.webp" },
+    { name: "リングウィングメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0040.webp" },
+    { name: "エターナルカラフルメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0041.webp" },
+    { name: "あいらしペールオレンジ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0042.webp" },
+    { name: "そよかぜリーフ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0043.webp" },
+    { name: "まんかいブロッサムメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0044.webp" },
+    { name: "キラキララメピンク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0045.webp" },
+    { name: "キラキララメブルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0046.webp" },
+    { name: "ハニーシトラス", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0047.webp" },
+    { name: "フォーチュメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0048.webp" },
+    { name: "ファントムクリスタル", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0049.webp" },
+    { name: "キラキラギャラクシーレッド", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0050.webp" },
+    { name: "クラシックドール", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0051.webp" },
+    { name: "ハロウィンナイト", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0052.webp" },
+    { name: "じょうねつジュエルレッドメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0053.webp" },
+    { name: "きぼうジュエルパープルメイク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Make_0054.webp" }
+  ],
+  onePoint: [
+    { name: "オーバルめがね", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0001.webp" },
+    { name: "なきぼくろ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0002.webp" },
+    { name: "ボーカルドールアクセ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0003.webp" },
+    { name: "レイニードロップ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0004.webp" },
+    { name: "メロディペイント", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0005.webp" },
+    { name: "ファララティアラ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0006.webp" },
+    { name: "マジックアワーグラス", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0007.webp" },
+    { name: "フレンドシップハート", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0008.webp" },
+    { name: "おしとやかめがね", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0009.webp" },
+    { name: "ひみつのわたしアイパッチ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0010.webp" },
+    { name: "くちもとほくろ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0011.webp" },
+    { name: "ほっぺリボン", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0012.webp" },
+    { name: "イエローローズアイパッチ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0013.webp" },
+    { name: "ぷにぷにあしあとピンク", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0014.webp" },
+    { name: "ぷにぷにあしあとブルー", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0015.webp" },
+    { name: "１５しゅうねんシール", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0016.webp" },
+    { name: "スマートまるめがね", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0017.webp" },
+    { name: "ピンクほっぺ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0018.webp" },
+    { name: "フラワーペイント", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0019.webp" },
+    { name: "ほっぺリボンホワイト", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0020.webp" },
+    { name: "プリンセスティアラ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0021.webp" },
+    { name: "おねがいプリズムシール", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0022.webp" },
+    { name: "サマードロップグラス", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0023.webp" },
+    { name: "ぐみぐみシール", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0024.webp" },
+    { name: "ゴシックハートアイパッチ", image: "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/images/parts/Onepoint_0025.webp" }
+  ],
+
+};
+
+const CATEGORY_NAMES={face:"얼굴",voice:"보이스",jewelry:"부탁해 주얼",skin:"피부",bangs:"앞머리",backHair:"뒷머리",hairColor:"헤어 컬러",eyeColor:"아이 컬러",messageType:"메시 타입",messageColor:"메시 컬러",hairDecoration:"헤어 데코",makeup:"메이크업",onePoint:"원 포인트"};
+const ORDER=["face","voice","jewelry","skin","bangs","backHair","hairColor","eyeColor","messageType","messageColor","hairDecoration","makeup","onePoint"];
+const COLORS=["#e78bab","#79a9d8","#83b99a","#d5a0d8","#e0b56e","#83c4c8","#d98b75","#9b9bd3"];
+const STORE="aipri_parts_characters_v2",PASS="aipri_parts_password_v2";
+let characters=JSON.parse(localStorage.getItem(STORE)||"[]"),current=0,unlocked=false,editingCategory=null,pendingSelection=[];
+const $=id=>document.getElementById(id);
+const save=()=>localStorage.setItem(STORE,JSON.stringify(characters));
+const colorFor=i=>COLORS[i%COLORS.length];
+function render(){
+  const list=$("characterList");list.replaceChildren();
+  characters.forEach((c,i)=>{const b=document.createElement("button");b.type="button";b.className="character-tab"+(i===current?" active":"");b.textContent=c.name;b.style.setProperty("--heart",colorFor(i));b.style.setProperty("--heart-bg",colorFor(i)+"22");b.onclick=()=>{current=i;render()};list.append(b)});
+  const c=characters[current];const name=$("characterName");name.replaceChildren();
+  if(c){const heart=document.createElement("span");heart.className="heart";heart.textContent="♥";heart.style.color=colorFor(current);const n=document.createElement("span");n.textContent=c.name;name.append(heart,n)}
+  $("deleteCharacter").disabled=!unlocked||!c;$("addCharacter").disabled=!unlocked;
+  const fv=$("faceVoice"),other=$("otherRows");fv.replaceChildren();other.replaceChildren();
+  ["face","voice"].forEach(k=>fv.append(makeRow(k,c)));
+  ORDER.slice(2).forEach(k=>other.append(makeRow(k,c)));
+}
+function makeRow(k,c){
+  const row=document.createElement("div");row.className="part-row";
+  const label=document.createElement("div");label.className="part-label";label.textContent=CATEGORY_NAMES[k];row.append(label);
+  const items=document.createElement("div");items.className="part-items";
+  const selected=c?.parts?.[k]||[];
+  selected.forEach((p,index)=>{const item=document.createElement("div");item.className="part-item";const img=document.createElement("img");img.src=p.image;img.alt="";item.append(img);const txt=document.createElement("span");txt.textContent=p.name;item.append(txt);item.onclick=()=>unlocked&&openParts(k);items.append(item)});
+  const add=document.createElement("button");add.type="button";add.className="part-add";add.textContent="＋";add.disabled=!unlocked||!c;add.onclick=()=>openParts(k);items.append(add);row.append(items);return row;
+}
+function openParts(k){if(!unlocked||!characters[current])return;editingCategory=k;pendingSelection=[...(characters[current].parts[k]||[])];$("modalCategory").textContent=CATEGORY_NAMES[k];const grid=$("modalGrid");grid.replaceChildren();(PARTS[k]||[]).forEach(p=>{const b=document.createElement("button");b.type="button";b.className="option"+(pendingSelection.some(x=>x.image===p.image)?" selected":"");const img=document.createElement("img");img.src=p.image;img.alt="";img.loading="lazy";b.append(img);b.onclick=()=>{const idx=pendingSelection.findIndex(x=>x.image===p.image);if(k==="face"||k==="voice"){pendingSelection=[p]}else if(idx>=0){pendingSelection.splice(idx,1)}else{pendingSelection.push(p)}b.classList.toggle("selected",pendingSelection.some(x=>x.image===p.image))};grid.append(b)});$("partsModal").classList.add("open")}
+function closeParts(){$("partsModal").classList.remove("open")}
+$("closeParts").onclick=closeParts;
+$("clearPart").onclick=()=>{pendingSelection=[];$("modalGrid").querySelectorAll(".option.selected").forEach(x=>x.classList.remove("selected"))};
+$("saveParts").onclick=()=>{if(characters[current]){characters[current].parts[editingCategory]=pendingSelection;save();render()}closeParts()};
+$("addCharacter").onclick=()=>{if(!unlocked)return;$("characterNameInput").value="";$("nameModal").classList.add("open")};
+$("cancelName").onclick=()=>$("nameModal").classList.remove("open");
+$("saveName").onclick=()=>{const name=$("characterNameInput").value;if(!name.trim())return;characters.push({name,parts:{}});current=characters.length-1;save();render();$("nameModal").classList.remove("open")};
+$("deleteCharacter").onclick=()=>{if(!unlocked||!characters[current])return;characters.splice(current,1);current=Math.max(0,Math.min(current,characters.length-1));save();render()};
+async function digest(value){const bytes=new TextEncoder().encode(value);const hash=await crypto.subtle.digest("SHA-256",bytes);return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+$("passwordButton").onclick=async()=>{const value=$("passwordInput").value;if(!value)return;const hash=await digest(value);const saved=localStorage.getItem(PASS);if(!saved){localStorage.setItem(PASS,hash);unlocked=true}else if(saved===hash){unlocked=true}else{unlocked=false;$("passwordInput").value="";$("passwordInput").style.borderColor="#d66";return}$("passwordInput").style.borderColor="";$("passwordInput").value="";$("passwordInput").type="password";render()};
+render();
+</script>
+</body>
+</html>
