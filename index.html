@@ -13,7 +13,7 @@ body{margin:0;padding:28px;background:var(--bg);color:var(--text);font-family:Ar
 .password-area{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin:0 0 20px}
 .password-area label{font-size:13px}
 .password-area input{width:190px;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:#fff}
-.icon-button{width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);font-size:19px;cursor:pointer}
+.icon-button{min-width:54px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);font-size:13px;cursor:pointer;white-space:nowrap}
 .icon-button:hover{background:var(--soft)}
 .character-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:24px}
 .character-list{display:flex;flex-wrap:wrap;gap:7px;flex:1;min-width:0}
@@ -22,15 +22,15 @@ body{margin:0;padding:28px;background:var(--bg);color:var(--text);font-family:Ar
 .character-name{display:flex;align-items:center;gap:9px;margin:0 0 28px;font-size:24px;font-weight:600;min-height:36px}
 .character-name .heart{font-size:24px;color:var(--heart)}
 .rows{display:flex;flex-direction:column;gap:17px}
-.part-row{display:grid;grid-template-columns:142px minmax(0,1fr);align-items:center;gap:16px;min-height:86px}
+.part-row{display:grid;grid-template-columns:116px minmax(0,1fr);align-items:center;gap:16px;min-height:86px}
 .part-label{min-height:48px;display:flex;align-items:center;justify-content:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;text-align:center}
 .part-items{display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-height:80px}
 .part-item{width:82px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
 .part-item img{width:76px;height:76px;object-fit:contain;display:block}
 .part-item span{font-size:11px;text-align:center;overflow-wrap:anywhere;line-height:1.3}
-.part-add{width:76px;height:76px;border:1px dashed #d8dfd9;border-radius:8px;background:#fff;color:#a5b0a7;font-size:23px;cursor:pointer}
+.part-add{width:76px;height:76px;border:1px dashed #d8dfd9;border-radius:8px;background:#fff;color:#648c78;font-size:13px;cursor:pointer}
 .face-voice{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.face-voice .part-row{grid-template-columns:112px minmax(0,1fr);gap:10px}
+.face-voice .part-row{grid-template-columns:116px minmax(0,1fr);gap:10px}
 .modal-backdrop{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
 .modal-backdrop.open{display:flex}
 .modal{width:min(760px,94vw);max-height:88vh;background:#fff;border-radius:13px;padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -42,7 +42,7 @@ body{margin:0;padding:28px;background:var(--bg);color:var(--text);font-family:Ar
 .option.selected{border:2px solid var(--green);background:#f4fbf7}
 .option.selected:after{content:"✓";position:absolute;right:5px;top:3px;background:#fff;border-radius:50%;width:20px;height:20px;line-height:20px;text-align:center;color:#398b6b;font-size:13px}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px}
-.name-input{height:38px;padding:0 10px;border:1px solid var(--line);border-radius:7px;width:100%}
+.name-input{height:38px;padding:0 10px;border:1px solid var(--line);border-radius:7px;flex:1;min-width:0}.name-line{display:flex;align-items:center;gap:10px}.heart-picker{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.heart-choice{width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:21px;cursor:pointer}.heart-choice.selected{border:2px solid var(--green);background:#f4fbf7}
 footer{margin-top:40px;padding:14px 0;text-align:center;color:#888;font-size:11px}
 @media(max-width:700px){body{padding:16px}.top-space{height:56px}.part-row{grid-template-columns:104px minmax(0,1fr);gap:9px}.face-voice{grid-template-columns:1fr}.face-voice .part-row{grid-template-columns:104px minmax(0,1fr)}.part-item{width:68px}.part-item img,.part-add{width:62px;height:62px}.modal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.character-name{font-size:21px}}
 </style>
@@ -53,12 +53,12 @@ footer{margin-top:40px;padding:14px 0;text-align:center;color:#888;font-size:11p
   <div class="password-area">
     <label for="passwordInput">비밀번호</label>
     <input id="passwordInput" type="password" autocomplete="current-password">
-    <button class="icon-button" id="passwordButton" type="button" aria-label="비밀번호 확인">↪</button>
+    <button class="icon-button" id="passwordButton" type="button">확인</button>
   </div>
   <div class="character-tools">
     <div class="character-list" id="characterList"></div>
-    <button class="icon-button" id="addCharacter" type="button" aria-label="캐릭터 추가">＋</button>
-    <button class="icon-button" id="deleteCharacter" type="button" aria-label="캐릭터 삭제">×</button>
+    <button class="icon-button" id="addCharacter" type="button">추가</button>
+    <button class="icon-button" id="deleteCharacter" type="button">삭제</button>
   </div>
   <h2 class="character-name" id="characterName"></h2>
   <div class="rows">
@@ -69,15 +69,16 @@ footer{margin-top:40px;padding:14px 0;text-align:center;color:#888;font-size:11p
 </div>
 <div class="modal-backdrop" id="partsModal">
   <section class="modal">
-    <div class="modal-head"><strong id="modalCategory"></strong><button class="icon-button" id="closeParts" type="button" aria-label="닫기">×</button></div>
+    <div class="modal-head"><strong id="modalCategory"></strong><button class="icon-button" id="closeParts" type="button">닫기</button></div>
     <div class="modal-grid" id="modalGrid"></div>
-    <div class="modal-actions"><button class="icon-button" id="clearPart" type="button" aria-label="선택 해제">×</button><button class="icon-button" id="saveParts" type="button" aria-label="확인">✓</button></div>
+    <div class="modal-actions"><button class="icon-button" id="selectAllParts" type="button">전체 선택</button><button class="icon-button" id="clearPart" type="button">전체 취소</button><button class="icon-button" id="saveParts" type="button">확인</button></div>
   </section>
 </div>
 <div class="modal-backdrop" id="nameModal">
   <section class="modal">
-    <input class="name-input" id="characterNameInput" type="text" maxlength="80">
-    <div class="modal-actions"><button class="icon-button" id="cancelName" type="button" aria-label="취소">×</button><button class="icon-button" id="saveName" type="button" aria-label="확인">✓</button></div>
+    <div class="name-line"><label for="characterNameInput">이름</label><input class="name-input" id="characterNameInput" type="text" maxlength="80"></div>
+    <div class="heart-picker" id="heartPicker"></div>
+    <div class="modal-actions"><button class="icon-button" id="cancelName" type="button">취소</button><button class="icon-button" id="saveName" type="button">확인</button></div>
   </section>
 </div>
 <script>
@@ -579,7 +580,8 @@ const CATEGORY_NAMES={face:"얼굴",voice:"보이스",jewelry:"부탁해 주얼"
 const ORDER=["face","voice","jewelry","skin","bangs","backHair","hairColor","eyeColor","messageType","messageColor","hairDecoration","makeup","onePoint"];
 const COLORS=["#e78bab","#79a9d8","#83b99a","#d5a0d8","#e0b56e","#83c4c8","#d98b75","#9b9bd3"];
 const STORE="aipri_parts_characters_v2",PASS="aipri_parts_password_v2";
-let characters=JSON.parse(localStorage.getItem(STORE)||"[]"),current=0,unlocked=false,editingCategory=null,pendingSelection=[];
+let characters=JSON.parse(localStorage.getItem(STORE)||"[]"),current=0,unlocked=false,editingCategory=null,pendingSelection=[],pendingHeart="❤️";
+const HEARTS=["❤️","🩷","🧡","💛","💚","💙","🩵","💜","🤎","🖤","🩶","🤍"];
 const $=id=>document.getElementById(id);
 const save=()=>localStorage.setItem(STORE,JSON.stringify(characters));
 const colorFor=i=>COLORS[i%COLORS.length];
@@ -587,7 +589,7 @@ function render(){
   const list=$("characterList");list.replaceChildren();
   characters.forEach((c,i)=>{const b=document.createElement("button");b.type="button";b.className="character-tab"+(i===current?" active":"");b.textContent=c.name;b.style.setProperty("--heart",colorFor(i));b.style.setProperty("--heart-bg",colorFor(i)+"22");b.onclick=()=>{current=i;render()};list.append(b)});
   const c=characters[current];const name=$("characterName");name.replaceChildren();
-  if(c){const heart=document.createElement("span");heart.className="heart";heart.textContent="♥";heart.style.color=colorFor(current);const n=document.createElement("span");n.textContent=c.name;name.append(heart,n)}
+  if(c){const heart=document.createElement("span");heart.className="heart";heart.textContent=c.heart||"❤️";const n=document.createElement("span");n.textContent=c.name;name.append(heart,n)}
   $("deleteCharacter").disabled=!unlocked||!c;$("addCharacter").disabled=!unlocked;
   const fv=$("faceVoice"),other=$("otherRows");fv.replaceChildren();other.replaceChildren();
   ["face","voice"].forEach(k=>fv.append(makeRow(k,c)));
@@ -597,18 +599,22 @@ function makeRow(k,c){
   const row=document.createElement("div");row.className="part-row";
   const label=document.createElement("div");label.className="part-label";label.textContent=CATEGORY_NAMES[k];row.append(label);
   const items=document.createElement("div");items.className="part-items";
-  const selected=c?.parts?.[k]||[];
+  const selected=[...(c?.parts?.[k]||[])].sort((a,b)=>partNumber(a.image)-partNumber(b.image));
   selected.forEach((p,index)=>{const item=document.createElement("div");item.className="part-item";const img=document.createElement("img");img.src=p.image;img.alt="";item.append(img);const txt=document.createElement("span");txt.textContent=p.name;item.append(txt);item.onclick=()=>unlocked&&openParts(k);items.append(item)});
-  const add=document.createElement("button");add.type="button";add.className="part-add";add.textContent="＋";add.disabled=!unlocked||!c;add.onclick=()=>openParts(k);items.append(add);row.append(items);return row;
+  const add=document.createElement("button");add.type="button";add.className="part-add";add.textContent="추가";add.disabled=!unlocked||!c;add.onclick=()=>openParts(k);items.append(add);row.append(items);return row;
 }
-function openParts(k){if(!unlocked||!characters[current])return;editingCategory=k;pendingSelection=[...(characters[current].parts[k]||[])];$("modalCategory").textContent=CATEGORY_NAMES[k];const grid=$("modalGrid");grid.replaceChildren();(PARTS[k]||[]).forEach(p=>{const b=document.createElement("button");b.type="button";b.className="option"+(pendingSelection.some(x=>x.image===p.image)?" selected":"");const img=document.createElement("img");img.src=p.image;img.alt="";img.loading="lazy";b.append(img);b.onclick=()=>{const idx=pendingSelection.findIndex(x=>x.image===p.image);if(k==="face"||k==="voice"){pendingSelection=[p]}else if(idx>=0){pendingSelection.splice(idx,1)}else{pendingSelection.push(p)}b.classList.toggle("selected",pendingSelection.some(x=>x.image===p.image))};grid.append(b)});$("partsModal").classList.add("open")}
+function partNumber(url){const match=String(url).match(/_(\d+)\.webp(?:[?#].*)?$/i);return match?Number(match[1]):0}
+function refreshOptionStates(){const grid=$("modalGrid");grid.querySelectorAll(".option").forEach((b,i)=>{const p=(PARTS[editingCategory]||[])[i];b.classList.toggle("selected",pendingSelection.some(x=>x.image===p.image))})}
+function openParts(k){if(!unlocked||!characters[current])return;editingCategory=k;pendingSelection=[...(characters[current].parts[k]||[])];if(k==="face"||k==="voice")pendingSelection=pendingSelection.slice(-1);$("modalCategory").textContent=CATEGORY_NAMES[k];const grid=$("modalGrid");grid.replaceChildren();(PARTS[k]||[]).forEach(p=>{const b=document.createElement("button");b.type="button";b.className="option"+(pendingSelection.some(x=>x.image===p.image)?" selected":"");const img=document.createElement("img");img.src=p.image;img.alt="";img.loading="lazy";b.append(img);b.onclick=()=>{const idx=pendingSelection.findIndex(x=>x.image===p.image);if(k==="face"||k==="voice"){pendingSelection=idx>=0?[]:[p]}else if(idx>=0){pendingSelection.splice(idx,1)}else{pendingSelection.push(p)}refreshOptionStates()};grid.append(b)});$("selectAllParts").style.display=(k==="face"||k==="voice")?"none":"";$("partsModal").classList.add("open")}
 function closeParts(){$("partsModal").classList.remove("open")}
 $("closeParts").onclick=closeParts;
-$("clearPart").onclick=()=>{pendingSelection=[];$("modalGrid").querySelectorAll(".option.selected").forEach(x=>x.classList.remove("selected"))};
+$("clearPart").onclick=()=>{pendingSelection=[];refreshOptionStates()};
+$("selectAllParts").onclick=()=>{if(editingCategory==="face"||editingCategory==="voice")return;pendingSelection=[...(PARTS[editingCategory]||[])];refreshOptionStates()};
 $("saveParts").onclick=()=>{if(characters[current]){characters[current].parts[editingCategory]=pendingSelection;save();render()}closeParts()};
-$("addCharacter").onclick=()=>{if(!unlocked)return;$("characterNameInput").value="";$("nameModal").classList.add("open")};
+function renderHeartPicker(){const picker=$("heartPicker");picker.replaceChildren();HEARTS.forEach(heart=>{const b=document.createElement("button");b.type="button";b.className="heart-choice"+(pendingHeart===heart?" selected":"");b.textContent=heart;b.onclick=()=>{pendingHeart=heart;renderHeartPicker()};picker.append(b)})}
+$("addCharacter").onclick=()=>{if(!unlocked)return;$("characterNameInput").value="";pendingHeart="❤️";renderHeartPicker();$("nameModal").classList.add("open")};
 $("cancelName").onclick=()=>$("nameModal").classList.remove("open");
-$("saveName").onclick=()=>{const name=$("characterNameInput").value;if(!name.trim())return;characters.push({name,parts:{}});current=characters.length-1;save();render();$("nameModal").classList.remove("open")};
+$("saveName").onclick=()=>{const name=$("characterNameInput").value;if(!name.trim())return;characters.push({name,heart:pendingHeart,parts:{}});current=characters.length-1;save();render();$("nameModal").classList.remove("open")};
 $("deleteCharacter").onclick=()=>{if(!unlocked||!characters[current])return;characters.splice(current,1);current=Math.max(0,Math.min(current,characters.length-1));save();render()};
 async function digest(value){const bytes=new TextEncoder().encode(value);const hash=await crypto.subtle.digest("SHA-256",bytes);return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 $("passwordButton").onclick=async()=>{const value=$("passwordInput").value;if(!value)return;const hash=await digest(value);const saved=localStorage.getItem(PASS);if(!saved){localStorage.setItem(PASS,hash);unlocked=true}else if(saved===hash){unlocked=true}else{unlocked=false;$("passwordInput").value="";$("passwordInput").style.borderColor="#d66";return}$("passwordInput").style.borderColor="";$("passwordInput").value="";$("passwordInput").type="password";render()};
