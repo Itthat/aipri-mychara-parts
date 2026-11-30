@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>아이프리 마이캐릭터 파츠 체크</title>
+<title>마이캐 파츠 확인</title>
 <style>
 :root{--main:#dff3e9;--dark:#438b70;--line:#dce7e1;--text:#34443c;--muted:#87968d}
 *{box-sizing:border-box}
@@ -18,15 +18,15 @@ h1{font-size:24px;margin:0}
 .btn.danger{color:#b45b5b}
 .characters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
 .char-tab{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 13px}
-.char-tab.active{background:var(--main);border-color:var(--dark)}
-.namebar{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:18px}
+.char-tab.active{background:color-mix(in srgb,var(--character-color,var(--main)) 20%,white);border-color:var(--character-color,var(--dark))}
+.namebar{display:flex;align-items:center;gap:10px;border:1px solid var(--character-color,var(--line));border-radius:12px;padding:14px 16px;margin-bottom:18px}
 .heart{font-size:24px;line-height:1}
 .char-name{font-size:21px;font-weight:700;flex:1;overflow-wrap:anywhere}
 .layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.category{border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
-.category h2{font-size:15px;background:#f1f8f4;margin:0;padding:11px 13px}
+.category{border:1px solid var(--character-color,var(--line));border-radius:12px;overflow:hidden;min-width:0}
+.category h2{font-size:15px;background:color-mix(in srgb,var(--character-color,#f1f8f4) 20%,white);margin:0;padding:11px 13px}
 .selected{padding:12px;display:flex;flex-wrap:wrap;gap:7px;min-height:58px}
-.part-chip{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:13px;max-width:100%}
+.part-chip{display:flex;align-items:center;gap:7px;border:1px solid color-mix(in srgb,var(--character-color,var(--line)) 55%,white);border-radius:8px;padding:5px 8px;font-size:13px;max-width:100%}
 .part-chip img{width:34px;height:34px;object-fit:contain}
 .part-chip button{border:0;background:none;color:#a66;padding:0 2px}
 .category-tools{padding:0 12px 12px}
@@ -54,7 +54,7 @@ footer{text-align:center;border-top:1px solid var(--line);margin:30px auto 0;pad
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>아이프리 마이캐릭터 파츠 체크</h1>
+    <h1>마이캐 파츠 확인</h1>
     <div class="actions">
       <button class="btn primary" id="addBtn">캐릭터 추가</button>
       <button class="btn" id="lockBtn">수정 잠금</button>
@@ -84,17 +84,10 @@ footer{text-align:center;border-top:1px solid var(--line);margin:30px auto 0;pad
   <div class="modalfoot"><button class="btn" data-close>닫기</button></div>
 </section></div>
 
-<div class="overlay" id="passwordModal"><section class="modal">
-  <h2 id="passwordTitle">수정 비밀번호 등록</h2>
-  <p id="passwordDescription">수정할 때 사용할 비밀번호를 등록해 주세요.</p>
-  <div class="field"><input id="passwordInput" type="password" autocomplete="new-password" placeholder="비밀번호"></div>
-  <div class="modalfoot"><button class="btn" data-close>취소</button><button class="btn primary" id="passwordConfirm">확인</button></div>
-</section></div>
-
 <script>
 const DATA_URL = "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/index.html";
 const IMAGE_ROOT = "https://raw.githubusercontent.com/Itthat/aipri-mychara/main/";
-const KEYS = {data:"aipriPartsCheck_data_v1", password:"aipriPartsCheck_password_v1"};
+const KEYS = {data:"aipriPartsCheck_data_v1"};
 const CATEGORY_NAMES = {
  face:"얼굴",voice:"보이스",jewelry:"부탁해 주얼",skin:"피부",bangs:"앞머리",
  backHair:"뒷머리",hairColor:"헤어 컬러",eyeColor:"아이 컬러",messageType:"메시 타입",
@@ -103,7 +96,7 @@ const CATEGORY_NAMES = {
 const MULTI = new Set(["jewelry","skin","bangs","backHair","hairColor","eyeColor","messageType","messageColor","hairDecoration","makeup","onePoint"]);
 const COLORS = ["#f4a6b8","#f4c76b","#a8d889","#83cfc5","#91b8ef","#b9a0e8","#e7a5df","#b7b7b7","#555555"];
 let parts = {}, characters = JSON.parse(localStorage.getItem(KEYS.data)||"[]"), activeId = characters[0]?.id||null;
-let editingId = null, activeCategory = null, unlocked = !localStorage.getItem(KEYS.password), pendingAction = null;
+let editingId = null, activeCategory = null, unlocked = true;
 
 function save(){localStorage.setItem(KEYS.data,JSON.stringify(characters));}
 function current(){return characters.find(c=>c.id===activeId)||null;}
@@ -142,6 +135,7 @@ function render(){
   tabs.innerHTML=characters.map(c=>`<button class="char-tab ${c.id===activeId?"active":""}" data-id="${c.id}"><span style="color:${c.color}">♥</span> ${esc(c.name)}</button>`).join("");
   tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>{activeId=b.dataset.id;render();});
   const c=current();
+  document.documentElement.style.setProperty("--character-color",c?.color||"#dce7e1");
   document.getElementById("heart").style.color=c?.color||"#aaa";
   document.getElementById("charName").textContent=c?.name||"캐릭터를 추가해 주세요.";
   ["renameBtn","deleteBtn","lockBtn"].forEach(id=>document.getElementById(id).disabled=!c&&id!=="lockBtn");
@@ -155,7 +149,7 @@ function render(){
   area.querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>choose(b.dataset.category));
   area.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{if(!ensureUnlocked(()=>render()))return;const arr=c.parts[b.dataset.remove]||[];arr.splice(Number(b.dataset.index),1);c.parts[b.dataset.remove]=arr;save();render();});
 }
-function ensureUnlocked(action){if(unlocked)return true;pendingAction=action;document.getElementById("passwordTitle").textContent="수정 비밀번호 입력";document.getElementById("passwordDescription").textContent="등록한 비밀번호를 입력해 주세요.";document.getElementById("passwordInput").value="";open("passwordModal");return false;}
+function ensureUnlocked(){return unlocked;}
 function choose(key){
   if(!ensureUnlocked(()=>choose(key)))return;
   activeCategory=key;const c=current();const selected=c.parts[key]||[];
@@ -200,20 +194,8 @@ document.getElementById("deleteBtn").onclick=()=>{
   characters=characters.filter(c=>c.id!==activeId);activeId=characters[0]?.id||null;save();render();
 };
 document.getElementById("lockBtn").onclick=()=>{
-  if(unlocked){unlocked=false;render();return;}
-  pendingAction=()=>{unlocked=true;render();};
-  document.getElementById("passwordTitle").textContent=localStorage.getItem(KEYS.password)?"수정 비밀번호 입력":"수정 비밀번호 등록";
-  document.getElementById("passwordDescription").textContent=localStorage.getItem(KEYS.password)?"등록한 비밀번호를 입력해 주세요.":"수정할 때 사용할 비밀번호를 등록해 주세요.";
-  document.getElementById("passwordInput").value="";open("passwordModal");
-};
-document.getElementById("passwordConfirm").onclick=()=>{
-  const value=document.getElementById("passwordInput").value;
-  if(!value)return;
-  const saved=localStorage.getItem(KEYS.password);
-  if(!saved){localStorage.setItem(KEYS.password,value);unlocked=true;}
-  else if(value===saved)unlocked=true;
-  else{document.getElementById("passwordDescription").textContent="비밀번호가 일치하지 않습니다.";return;}
-  close("passwordModal");const action=pendingAction;pendingAction=null;if(action)action();render();
+  unlocked=!unlocked;
+  render();
 };
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".overlay").classList.remove("open"));
 loadParts().catch(error=>{document.getElementById("categories").innerHTML='<div class="notice">기존 파츠 데이터를 불러오지 못했습니다. 인터넷 연결과 기존 저장소 공개 여부를 확인해 주세요.</div>';console.error(error);});
